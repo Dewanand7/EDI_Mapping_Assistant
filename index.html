@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>EDI Mapping Automation Assistant</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main class="app-shell">
+      <aside class="sidebar">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" role="img">
+            <path d="M13 17h14v10H13zM37 17h14v10H37zM13 37h14v10H13zM37 37h14v10H37z" />
+            <path d="M27 22h10M20 27v10M44 27v10M27 42h10" />
+          </svg>
+        </div>
+        <div>
+          <h1>EDI Mapping Assistant</h1>
+          <p>Generate mapping recommendations from specs, source samples, and expected outputs.</p>
+        </div>
+
+        <nav class="steps" aria-label="Workflow">
+          <a href="#inputs" class="step is-active"><span>1</span>Inputs</a>
+          <a href="#analysis" class="step"><span>2</span>Analysis</a>
+          <a href="#review" class="step"><span>3</span>Review</a>
+          <a href="#export" class="step"><span>4</span>Export</a>
+        </nav>
+      </aside>
+
+      <section class="workspace">
+        <header class="topbar">
+          <div>
+            <p class="eyebrow">Automation Prototype</p>
+            <h2>Build transformation logic with analyst approval</h2>
+          </div>
+          <div class="toolbar">
+            <label class="format-control" title="Expected output format">
+              <span>Output</span>
+              <select id="targetFormat">
+                <option value="auto">Auto</option>
+                <option value="xml">XML</option>
+                <option value="json">JSON</option>
+                <option value="edi">EDI</option>
+                <option value="csv">CSV</option>
+                <option value="dff">DFF</option>
+                <option value="pff">PFF</option>
+              </select>
+            </label>
+            <button id="loadSampleBtn" type="button" title="Load sample files">Load Sample</button>
+            <button id="clearBtn" type="button" class="secondary" title="Clear workspace">Clear</button>
+          </div>
+        </header>
+
+        <section id="inputs" class="panel input-grid" aria-label="Input collection">
+          <div class="input-panel">
+            <div class="panel-heading">
+              <h3>Mapping Spec</h3>
+              <span>CSV, TSV, or pasted Excel rows</span>
+            </div>
+            <input id="specFile" type="file" accept=".csv,.tsv,.txt" />
+            <textarea id="specText" spellcheck="false" placeholder="Source Field,Target Field,Rule,Mandatory,Default&#10;BIG02,PurchaseOrderNumber,Direct,Y,"></textarea>
+          </div>
+
+          <div class="input-panel">
+            <div class="panel-heading">
+              <h3>Sample Input</h3>
+              <span>EDI, XML, or JSON</span>
+            </div>
+            <input id="sourceFile" type="file" accept=".edi,.xml,.json,.txt" />
+            <textarea id="sourceText" spellcheck="false" placeholder="Paste source file content here"></textarea>
+          </div>
+
+          <div class="input-panel">
+            <div class="panel-heading">
+              <h3>Expected Output</h3>
+              <span>Target XML or JSON</span>
+            </div>
+            <input id="targetFile" type="file" accept=".xml,.json,.txt" />
+            <textarea id="targetText" spellcheck="false" placeholder="Paste expected output content here"></textarea>
+          </div>
+        </section>
+
+        <section class="action-strip" aria-label="Automation controls">
+          <div>
+            <strong>Automation</strong>
+            <span>Parse files, match fields, infer transformations, then produce editable logic.</span>
+          </div>
+          <button id="generateBtn" type="button" class="primary" title="Generate mapping recommendations">Generate Mapping Logic</button>
+        </section>
+
+        <section id="analysis" class="metrics" aria-label="Analysis results">
+          <div class="metric">
+            <span id="sourceCount">0</span>
+            <p>Source fields</p>
+          </div>
+          <div class="metric">
+            <span id="targetCount">0</span>
+            <p>Target fields</p>
+          </div>
+          <div class="metric">
+            <span id="specCount">0</span>
+            <p>Spec rows</p>
+          </div>
+          <div class="metric">
+            <span id="confidenceAvg">0%</span>
+            <p>Avg confidence</p>
+          </div>
+        </section>
+
+        <section id="review" class="panel" aria-label="Review mapping recommendations">
+          <div class="panel-heading">
+            <h3>Analyst Review Queue</h3>
+            <span id="statusText">Load or paste data, then generate recommendations.</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Approve</th>
+                  <th>Target Field</th>
+                  <th>Source Field</th>
+                  <th>Transformation</th>
+                  <th>Required</th>
+                  <th>Confidence</th>
+                </tr>
+              </thead>
+              <tbody id="mappingBody">
+                <tr class="empty-row">
+                  <td colspan="6">No recommendations yet.</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="export" class="panel export-grid" aria-label="Export mapping logic">
+          <div>
+            <div class="panel-heading">
+              <h3>Generated Logic</h3>
+              <span>Pseudo-code for an EDI transformation engine</span>
+            </div>
+            <pre id="logicOutput">Run generation to create transformation logic.</pre>
+          </div>
+          <div>
+            <div class="panel-heading">
+              <h3>Mapping JSON</h3>
+              <span>Approved mappings for downstream automation</span>
+            </div>
+            <pre id="jsonOutput">[]</pre>
+          </div>
+          <div>
+            <div class="panel-heading">
+              <h3>Mapping XML</h3>
+              <span>Approved mappings as exchange metadata</span>
+            </div>
+            <pre id="xmlOutput">&lt;mappings /&gt;</pre>
+          </div>
+          <div>
+            <div class="panel-heading">
+              <h3>Smooks Config</h3>
+              <span>Generated when EDI or positional input is detected</span>
+            </div>
+            <pre id="smooksOutput">Run generation to create Smooks configuration.</pre>
+          </div>
+          <div class="wide-export">
+            <div class="panel-heading">
+              <h3>Expected Output</h3>
+              <span>Generated in the selected target format</span>
+            </div>
+            <pre id="expectedOutput">Run generation to create target output.</pre>
+          </div>
+        </section>
+      </section>
+    </main>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

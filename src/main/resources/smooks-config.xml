@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<smooks-resource-list xmlns="https://www.smooks.org/xsd/smooks-2.0.xsd"
+                      xmlns:core="https://www.smooks.org/xsd/smooks/smooks-core-1.6.xsd"
+                      xmlns:edi="https://www.smooks.org/xsd/smooks/edi-2.0.xsd">
+
+    <core:filterSettings terminateOnException="true"/>
+
+    <!--
+        Smooks EDI cartridge v2.1.0 can use its bundled generic EDI DFDL schema
+        when schemaUri is omitted. This keeps the prototype usable for X12-like
+        samples while still proving the Smooks parsing step.
+    -->
+    <edi:parser segmentTerminator="~%WSP*; %NL;%WSP*;"
+                dataElementSeparator="*"
+                compositeDataElementSeparator=":"
+                escapeCharacter="?"/>
+</smooks-resource-list>

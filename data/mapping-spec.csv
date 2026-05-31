@@ -1,0 +1,7 @@
+sourceElement,targetPath,transformation,required,defaultValue
+BIG02,invoice.purchaseOrderNumber,direct,Y,
+BIG01,invoice.invoiceDate,mmddyyyy_to_iso_date,Y,
+N102,invoice.supplierName,direct,Y,
+REF02,invoice.buyerCode,direct,Y,UNKNOWN
+IT102,invoice.lines[].quantity,number,Y,0
+IT104,invoice.lines[].unitPrice,decimal,Y,0

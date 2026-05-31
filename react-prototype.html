@@ -1,0 +1,605 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AI Mapping Automation Prototype</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+      :root {
+        --ink: #172026;
+        --muted: #66737d;
+        --line: #d8dee4;
+        --panel: #ffffff;
+        --page: #eef2f4;
+        --nav: #10212a;
+        --teal: #087f8c;
+        --amber: #d8941f;
+        --green: #2d8a55;
+        --red: #c33f35;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        font-family: Inter, Segoe UI, Arial, sans-serif;
+        color: var(--ink);
+        background: var(--page);
+      }
+
+      button,
+      textarea,
+      input,
+      select {
+        font: inherit;
+      }
+
+      .app {
+        display: grid;
+        grid-template-columns: 280px minmax(0, 1fr);
+        min-height: 100vh;
+      }
+
+      aside {
+        padding: 28px 22px;
+        color: #f7fbfc;
+        background: var(--nav);
+      }
+
+      aside h1 {
+        margin: 0 0 10px;
+        font-size: 1.35rem;
+      }
+
+      aside p {
+        margin: 0;
+        color: #bdd0d6;
+        line-height: 1.55;
+      }
+
+      .nav {
+        display: grid;
+        gap: 8px;
+        margin-top: 32px;
+      }
+
+      .nav span {
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.08);
+      }
+
+      main {
+        padding: 28px;
+      }
+
+      header,
+      .panel,
+      .metric-row {
+        max-width: 1440px;
+        margin-inline: auto;
+      }
+
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 18px;
+      }
+
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+
+      h2 {
+        font-size: 1.75rem;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+
+      .control {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        min-height: 40px;
+        padding: 7px 10px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+
+      .control span {
+        color: var(--muted);
+        font-size: 0.84rem;
+        font-weight: 700;
+      }
+
+      button {
+        min-height: 40px;
+        padding: 9px 14px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+      }
+
+      button.primary {
+        color: #fff;
+        border-color: var(--teal);
+        background: var(--teal);
+      }
+
+      button:disabled {
+        opacity: 0.55;
+        cursor: progress;
+      }
+
+      .panel {
+        margin-bottom: 18px;
+        padding: 18px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: var(--panel);
+      }
+
+      .grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .stack {
+        display: grid;
+        gap: 10px;
+      }
+
+      .label {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+      }
+
+      .label strong {
+        font-size: 0.95rem;
+      }
+
+      .label span {
+        color: var(--muted);
+        font-size: 0.83rem;
+      }
+
+      textarea {
+        width: 100%;
+        min-height: 220px;
+        padding: 12px;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        resize: vertical;
+        line-height: 1.45;
+        background: #fbfcfd;
+      }
+
+      input[type="password"] {
+        width: 260px;
+        min-height: 34px;
+        border: 0;
+        background: transparent;
+      }
+
+      table {
+        width: 100%;
+        min-width: 980px;
+        border-collapse: collapse;
+      }
+
+      th,
+      td {
+        padding: 10px;
+        border-bottom: 1px solid var(--line);
+        text-align: left;
+        vertical-align: middle;
+      }
+
+      th {
+        color: var(--muted);
+        font-size: 0.78rem;
+        text-transform: uppercase;
+      }
+
+      td input,
+      td select {
+        width: 100%;
+        min-height: 34px;
+        padding: 6px 8px;
+        border: 1px solid var(--line);
+        border-radius: 6px;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      pre {
+        min-height: 260px;
+        max-height: 460px;
+        overflow: auto;
+        margin: 0;
+        padding: 14px;
+        border-radius: 8px;
+        color: #d7f4ec;
+        background: #152228;
+        white-space: pre-wrap;
+      }
+
+      .badge {
+        display: inline-flex;
+        min-width: 58px;
+        justify-content: center;
+        padding: 5px 8px;
+        border-radius: 999px;
+        color: #fff;
+        font-weight: 800;
+      }
+
+      .high {
+        background: var(--green);
+      }
+
+      .medium {
+        background: var(--amber);
+      }
+
+      .low {
+        background: var(--red);
+      }
+
+      .status {
+        color: var(--muted);
+      }
+
+      @media (max-width: 1100px) {
+        .app,
+        .grid-3,
+        .grid-2 {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useMemo, useState } = React;
+
+      const sample = {
+        spec: `Segment,Content,Format,M/C,GEX Field
+<Shipments>,,,M,
+<Shipment>,,,,
+<asosReference>,The ASOS ASN ID,n1,M,Create a new <Shipment> group whenever is a new value for SOPO_PONUMBER
+<consignmentId>,An internal carrier consignment ID,an..35,M,CSHEAD_CSCITY + CSHEAD_CSNUMBER + "_" + SOHEAD_SOCITY + SOHEAD_SONUMBER
+<sourceCountry>,Pickup country code,an..35,M,CSHEAD_ORIGCTRY
+<destinationCountry>,Destination country code,an..35,M,CSHEAD_DESTCTRY
+<bookingDate>,Expected handover date,n6,M,SOHEAD_ORIGDATE
+<carrierId>,ASOS carrier ID,an..14,M,Hardcode "164"
+<carrierName>,Carrier name,,M,Hardcode "Maersk"`,
+        source: `CSHEAD  ADD0000100001ACTDEP_AINB0003810483BOOKED    CNGBR
+SOHEAD  ADD0000100001CONFIRM SGH0000107253BOOKED    GBDEWHDEWHVDR                 GBASOSPLC0HQ                  CNMERCSGH HEADQ               CNYATTRM               CNYATTRM               GBFXSTRM               GBBNSFC1                                      CNYATTRM               20220426GBBNSFC1
+SOPO    ADD0000100001CONFIRM SGH00001072530000220052200666400      109169668`,
+        target: `<?xml version="1.0" encoding="UTF-8"?>
+<Shipments>
+  <Shipment>
+    <asosReference>20052200666400</asosReference>
+    <carrierId>164</carrierId>
+    <carrierName>Maersk</carrierName>
+  </Shipment>
+</Shipments>`
+      };
+
+      const formatOptions = ["auto", "xml", "json", "edi", "csv", "dff", "pff"];
+
+      function normalize(value) {
+        return String(value || "").toLowerCase().replace(/[^a-z0-9]+/g, "");
+      }
+
+      function parseSpec(text) {
+        const rows = String(text || "").split(/\r?\n/).filter(Boolean);
+        if (!rows.length) return [];
+        const delimiter = rows[0].includes("\t") ? "\t" : ",";
+        const headers = rows[0].split(delimiter).map((x) => x.trim());
+        return rows.slice(1).map((line) => {
+          const cells = line.split(delimiter);
+          return headers.reduce((row, header, index) => {
+            row[header] = (cells[index] || "").trim();
+            return row;
+          }, {});
+        });
+      }
+
+      function detectFormat(text) {
+        const trimmed = String(text || "").trim();
+        if (!trimmed) return "unknown";
+        if (trimmed.startsWith("<")) return "xml";
+        if (trimmed.startsWith("{") || trimmed.startsWith("[")) return "json";
+        if (/^[A-Z]{2,3}\*/m.test(trimmed) || trimmed.includes("~")) return "edi";
+        if (/^[A-Z0-9]{6,10}/m.test(trimmed)) return "pff";
+        if (trimmed.includes("|")) return "dff";
+        if (trimmed.includes(",")) return "csv";
+        return "text";
+      }
+
+      function targetRowsFromSpec(specRows) {
+        return specRows
+          .map((row) => ({
+            target: row.Segment || row["Target Field"] || row.Target || "",
+            source: row["GEX Field"] || row["Source Field"] || row.Source || "",
+            content: row.Content || "",
+            format: row.Format || "",
+            required: row["M/C"] || row.Mandatory || "Review"
+          }))
+          .filter((row) => /^<[^/!][^>]+>$/.test(row.target) && !["<Shipments>", "<Shipment>"].includes(row.target));
+      }
+
+      function deterministicMappings(specRows) {
+        return targetRowsFromSpec(specRows).map((row, index) => ({
+          approved: true,
+          targetField: row.target.replace(/[<>]/g, ""),
+          sourceField: row.source || "REVIEW_REQUIRED",
+          transformation: inferRule(row.source),
+          required: /^M/i.test(row.required) ? "Y" : "N",
+          confidence: row.source ? 82 : 35,
+          notes: row.content
+        }));
+      }
+
+      function inferRule(source) {
+        if (!source) return "Review required";
+        if (/hardcode/i.test(source)) return source;
+        if (source.includes("+")) return "Concatenate fields and literals";
+        if (/if\s+/i.test(source)) return "Conditional mapping";
+        if (/date|ETD/i.test(source)) return "Format date/time";
+        return "Direct field mapping";
+      }
+
+      async function callAnthropic({ apiKey, model, spec, source, targetFormat }) {
+        const prompt = `You are an EDI and enterprise mapping analyst. Return only JSON with key mappings, where mappings is an array of {targetField, sourceField, transformation, required, confidence, notes}. Analyze this mapspec and source sample. Target format: ${targetFormat}.
+
+MAPSPEC:
+${spec}
+
+SOURCE SAMPLE:
+${source.slice(0, 12000)}`;
+
+        const response = await fetch("https://api.anthropic.com/v1/messages", {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            "x-api-key": apiKey,
+            "anthropic-version": "2023-06-01"
+          },
+          body: JSON.stringify({
+            model,
+            max_tokens: 3000,
+            messages: [{ role: "user", content: prompt }]
+          })
+        });
+
+        if (!response.ok) {
+          throw new Error(`Anthropic request failed: ${response.status}`);
+        }
+
+        const data = await response.json();
+        const text = data.content?.find((item) => item.type === "text")?.text || "{}";
+        const jsonStart = text.indexOf("{");
+        const jsonEnd = text.lastIndexOf("}");
+        const parsed = JSON.parse(text.slice(jsonStart, jsonEnd + 1));
+        return (parsed.mappings || []).map((mapping) => ({
+          approved: true,
+          targetField: mapping.targetField || "",
+          sourceField: mapping.sourceField || "",
+          transformation: mapping.transformation || "Direct field mapping",
+          required: mapping.required || "Review",
+          confidence: Number(mapping.confidence || 70),
+          notes: mapping.notes || ""
+        }));
+      }
+
+      function badgeClass(confidence) {
+        if (confidence >= 75) return "badge high";
+        if (confidence >= 45) return "badge medium";
+        return "badge low";
+      }
+
+      function escapeXml(value) {
+        return String(value ?? "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&apos;");
+      }
+
+      function valueFor(mapping) {
+        const hardcode = mapping.sourceField.match(/hardcode\s+"([^"]+)"/i) || mapping.transformation.match(/hardcode\s+"([^"]+)"/i);
+        if (hardcode) return hardcode[1];
+        return `{${mapping.sourceField || "value"}}`;
+      }
+
+      function outputFor(mappings, format) {
+        const approved = mappings.filter((m) => m.approved);
+        if (!approved.length) return "No approved mappings yet.";
+        if (format === "xml") {
+          return `<?xml version="1.0" encoding="UTF-8"?>\n<Output>\n  <Record>\n${approved.map((m) => `    <${m.targetField}>${escapeXml(valueFor(m))}</${m.targetField}>`).join("\n")}\n  </Record>\n</Output>`;
+        }
+        if (format === "json") {
+          return JSON.stringify({ output: Object.fromEntries(approved.map((m) => [m.targetField, valueFor(m)])) }, null, 2);
+        }
+        if (format === "edi") return `MAP*${approved.map(valueFor).join("*")}~`;
+        if (format === "csv") return `${approved.map((m) => `"${m.targetField}"`).join(",")}\n${approved.map((m) => `"${valueFor(m)}"`).join(",")}`;
+        if (format === "dff") return approved.map((m) => `${m.targetField}|${valueFor(m)}`).join("\n");
+        if (format === "pff") return approved.map((m) => valueFor(m).padEnd(20, " ")).join("");
+        return JSON.stringify(approved, null, 2);
+      }
+
+      function pseudoCode(mappings, sourceFormat, targetFormat) {
+        return [
+          `SOURCE_FORMAT ${sourceFormat.toUpperCase()}`,
+          `TARGET_FORMAT ${targetFormat.toUpperCase()}`,
+          sourceFormat === "edi" ? "PARSER Smooks EDI cartridge" : "",
+          ["pff", "dff"].includes(sourceFormat) ? "PARSER Smooks flat-file cartridge" : "",
+          "",
+          ...mappings.filter((m) => m.approved).map((m) => `MAP ${m.targetField}\n  FROM ${m.sourceField}\n  USING ${m.transformation}\n  REQUIRED ${m.required}`)
+        ].filter((line) => line !== "").join("\n\n");
+      }
+
+      function smooksConfig(mappings, sourceFormat) {
+        const comments = mappings.filter((m) => m.approved).map((m) => `  <!-- ${escapeXml(m.targetField)} <= ${escapeXml(m.sourceField)} | ${escapeXml(m.transformation)} -->`).join("\n");
+        if (sourceFormat === "edi") {
+          return `<?xml version="1.0" encoding="UTF-8"?>\n<smooks-resource-list xmlns="https://www.smooks.org/xsd/smooks-2.0.xsd"\n  xmlns:edi="https://www.smooks.org/xsd/smooks/edi-2.0.xsd">\n  <edi:parser segmentTerminator="~%WSP*; %NL;%WSP*;" dataElementSeparator="*" compositeDataElementSeparator=":" escapeCharacter="?"/>\n${comments}\n</smooks-resource-list>`;
+        }
+        if (["pff", "dff"].includes(sourceFormat)) {
+          return `<?xml version="1.0" encoding="UTF-8"?>\n<smooks-resource-list xmlns="https://www.smooks.org/xsd/smooks-2.0.xsd"\n  xmlns:fl="https://www.smooks.org/xsd/smooks/fixed-length-1.4.xsd">\n  <fl:reader fields="$ignore$[AUTO]" rootElementName="records" recordElementName="record"/>\n${comments}\n</smooks-resource-list>`;
+        }
+        return `Smooks optional for ${sourceFormat}. Use native parser, XPath, JSON path, or XSLT where appropriate.`;
+      }
+
+      function App() {
+        const [spec, setSpec] = useState(sample.spec);
+        const [source, setSource] = useState(sample.source);
+        const [expected, setExpected] = useState(sample.target);
+        const [targetFormat, setTargetFormat] = useState("xml");
+        const [apiKey, setApiKey] = useState("");
+        const [model, setModel] = useState("claude-opus-4-1-20250805");
+        const [mappings, setMappings] = useState([]);
+        const [status, setStatus] = useState("Ready.");
+        const [loading, setLoading] = useState(false);
+
+        const sourceFormat = useMemo(() => detectFormat(source), [source]);
+        const finalTargetFormat = targetFormat === "auto" ? detectFormat(expected) : targetFormat;
+        const approved = mappings.filter((m) => m.approved);
+
+        async function generate() {
+          setLoading(true);
+          setStatus("Generating mapping suggestions...");
+          try {
+            if (apiKey.trim()) {
+              const aiMappings = await callAnthropic({ apiKey, model, spec, source, targetFormat: finalTargetFormat });
+              setMappings(aiMappings);
+              setStatus(`Anthropic generated ${aiMappings.length} mapping suggestions.`);
+            } else {
+              const rows = deterministicMappings(parseSpec(spec));
+              setMappings(rows);
+              setStatus(`Fallback engine generated ${rows.length} mapping suggestions. Add an Anthropic API key for AI suggestions.`);
+            }
+          } catch (error) {
+            const rows = deterministicMappings(parseSpec(spec));
+            setMappings(rows);
+            setStatus(`${error.message}. Fallback engine generated ${rows.length} suggestions.`);
+          } finally {
+            setLoading(false);
+          }
+        }
+
+        function updateMapping(index, field, value) {
+          setMappings((items) => items.map((item, i) => i === index ? { ...item, [field]: value } : item));
+        }
+
+        return (
+          <div className="app">
+            <aside>
+              <h1>AI Mapping Automation</h1>
+              <p>Analyst review workflow for XML, JSON, EDI, CSV, DFF, and PFF conversion with Smooks-ready integration artifacts.</p>
+              <div className="nav">
+                <span>1. Inputs</span>
+                <span>2. AI Suggestions</span>
+                <span>3. Review</span>
+                <span>4. Export</span>
+              </div>
+            </aside>
+
+            <main>
+              <header>
+                <div>
+                  <h2>Source to Target Mapping Workbench</h2>
+                  <p className="status">{status}</p>
+                </div>
+                <div className="toolbar">
+                  <label className="control"><span>Output</span><select value={targetFormat} onChange={(e) => setTargetFormat(e.target.value)}>{formatOptions.map((f) => <option key={f}>{f}</option>)}</select></label>
+                  <label className="control"><span>Model</span><select value={model} onChange={(e) => setModel(e.target.value)}><option>claude-opus-4-1-20250805</option><option>claude-opus-4-20250514</option></select></label>
+                  <label className="control"><span>API key</span><input type="password" value={apiKey} onChange={(e) => setApiKey(e.target.value)} placeholder="sk-ant..." /></label>
+                  <button onClick={() => { setSpec(sample.spec); setSource(sample.source); setExpected(sample.target); }}>Load Sample</button>
+                  <button className="primary" disabled={loading} onClick={generate}>{loading ? "Generating..." : "Generate Suggestions"}</button>
+                </div>
+              </header>
+
+              <section className="panel grid-3">
+                <div className="stack">
+                  <div className="label"><strong>Mapping Spec</strong><span>CSV/Excel rows</span></div>
+                  <textarea value={spec} onChange={(e) => setSpec(e.target.value)} />
+                </div>
+                <div className="stack">
+                  <div className="label"><strong>Source File</strong><span>{sourceFormat}</span></div>
+                  <textarea value={source} onChange={(e) => setSource(e.target.value)} />
+                </div>
+                <div className="stack">
+                  <div className="label"><strong>Expected Output</strong><span>{finalTargetFormat}</span></div>
+                  <textarea value={expected} onChange={(e) => setExpected(e.target.value)} />
+                </div>
+              </section>
+
+              <section className="panel">
+                <div className="label"><strong>Review and Approval</strong><span>{approved.length} approved / {mappings.length} total</span></div>
+                <div className="table-wrap">
+                  <table>
+                    <thead><tr><th>Approve</th><th>Target</th><th>Source</th><th>Transformation</th><th>Required</th><th>Confidence</th></tr></thead>
+                    <tbody>
+                      {mappings.length === 0 && <tr><td colSpan="6">No suggestions yet.</td></tr>}
+                      {mappings.map((m, index) => (
+                        <tr key={index}>
+                          <td><input type="checkbox" checked={m.approved} onChange={(e) => updateMapping(index, "approved", e.target.checked)} /></td>
+                          <td><input value={m.targetField} onChange={(e) => updateMapping(index, "targetField", e.target.value)} /></td>
+                          <td><input value={m.sourceField} onChange={(e) => updateMapping(index, "sourceField", e.target.value)} /></td>
+                          <td><input value={m.transformation} onChange={(e) => updateMapping(index, "transformation", e.target.value)} /></td>
+                          <td><select value={m.required} onChange={(e) => updateMapping(index, "required", e.target.value)}><option>Y</option><option>N</option><option>Review</option></select></td>
+                          <td><span className={badgeClass(m.confidence)}>{m.confidence}%</span></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+
+              <section className="panel grid-2">
+                <div className="stack"><div className="label"><strong>Mapping Logic</strong><span>pseudo-code</span></div><pre>{pseudoCode(mappings, sourceFormat, finalTargetFormat)}</pre></div>
+                <div className="stack"><div className="label"><strong>Mapping JSON</strong><span>metadata</span></div><pre>{JSON.stringify({ sourceFormat, targetFormat: finalTargetFormat, mappings: approved }, null, 2)}</pre></div>
+                <div className="stack"><div className="label"><strong>Smooks Config</strong><span>EDI/PFF/DFF</span></div><pre>{smooksConfig(mappings, sourceFormat)}</pre></div>
+                <div className="stack"><div className="label"><strong>Generated Output</strong><span>{finalTargetFormat}</span></div><pre>{outputFor(mappings, finalTargetFormat)}</pre></div>
+              </section>
+            </main>
+          </div>
+        );
+      }
+
+      ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+    </script>
+  </body>
+</html>
